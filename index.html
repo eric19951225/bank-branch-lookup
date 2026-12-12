@@ -1,0 +1,339 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<style>html{background:#f4f8f5}@media (prefers-color-scheme:dark){html{background:#0d1a12}}</style>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<meta name="description" content="輸入銀行名稱、簡稱或代碼，查分行代碼（銀行 3 碼＋分行 4 碼）、帳號可能碼數、地址與電話。">
+<meta property="og:type" content="website">
+<meta property="og:title" content="銀行分行代碼查詢工具">
+<meta property="og:description" content="輸入銀行名稱、簡稱或代碼，查分行代碼、帳號可能碼數、地址與電話。">
+<meta name="twitter:card" content="summary">
+<meta name="theme-color" media="(prefers-color-scheme: light)" content="#065f31">
+<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0a2a18">
+<meta name="format-detection" content="telephone=no">
+<title>銀行分行代碼查詢工具</title>
+<style>
+  :root{
+    --bg:#f7f9f8; --surface:#ffffff; --surface2:#e7f1e9; --ink:#15271c; --muted:#55685c;
+    --line:#d9e4dc; --accent:#065f31; --accent-soft:#e4f2e8;
+    --red:#d81f26; --red-bright:#f62425; --red-soft:#fef4f3;
+    --code-bg:#065f31; --code-ink:#ffffff; --code-dim:#ffc4b8;
+    --shadow:0 10px 30px rgba(6,95,49,.10);
+    --hero-bg:#065f31; --hero-bg2:#044a26; --hero-ink:#ffffff; --hero-muted:rgba(255,255,255,.86);
+    --card-shadow:0 1px 2px rgba(6,95,49,.05),0 8px 24px rgba(6,95,49,.08);
+    --card-shadow-hover:0 2px 4px rgba(6,95,49,.06),0 16px 36px rgba(6,95,49,.14);
+    /* 淡水夕陽：底色由淡綠漸暖至蜜桃色，河岸剪影只用淡色不搶卡片 */
+    --sky-bg:radial-gradient(900px 480px at 82% 108%,rgba(246,146,60,.30),rgba(246,146,60,0) 62%),linear-gradient(180deg,#f4f8f5 0%,#f9f3ea 52%,#fde9d2 100%);
+    --scene-sun:rgba(245,154,78,.55); --scene-glow:rgba(246,146,60,.20);
+    --scene-mtn:rgba(6,95,49,.11); --scene-shore:rgba(4,74,38,.15);
+    --scene-bridge:rgba(160,74,52,.34); --scene-water:rgba(232,130,60,.42);
+    --scene-bird:rgba(85,104,92,.45);
+    --radius:18px;
+  }
+  @media (prefers-color-scheme: dark){
+    :root{
+      --bg:#0d1a12; --surface:#16261b; --surface2:#1e3325; --ink:#eef6f0; --muted:#a9bcae;
+      --line:#2c4635; --accent:#57c785; --accent-soft:#1d3a28;
+      --red:#ff9d94; --red-bright:#ff6b60; --red-soft:#3a201e;
+      --code-bg:#06150c; --code-ink:#ffffff; --code-dim:#ffc4b8;
+      --shadow:0 10px 30px rgba(0,0,0,.35);
+      --hero-bg:#0a2a18; --hero-bg2:#061b0f; --hero-ink:#f2f8f3; --hero-muted:rgba(238,246,240,.82);
+      --card-shadow:0 1px 2px rgba(0,0,0,.28),0 10px 28px rgba(0,0,0,.30);
+      --card-shadow-hover:0 2px 6px rgba(0,0,0,.32),0 18px 40px rgba(0,0,0,.42);
+      /* 深色模式是入夜後的淡水：墨綠夜色＋地平線餘暉 */
+      --sky-bg:radial-gradient(900px 480px at 82% 108%,rgba(246,120,50,.20),rgba(246,120,50,0) 62%),linear-gradient(180deg,#0d1a12 0%,#131a12 55%,#241a10 100%);
+      --scene-sun:rgba(255,138,76,.38); --scene-glow:rgba(246,120,50,.16);
+      --scene-mtn:rgba(0,0,0,.38); --scene-shore:rgba(0,0,0,.48);
+      --scene-bridge:rgba(255,170,140,.30); --scene-water:rgba(255,150,80,.30);
+      --scene-bird:rgba(169,188,174,.40);
+    }
+  }
+  *{box-sizing:border-box}
+  html{-webkit-text-size-adjust:100%}
+  body{
+    margin:0; background:var(--bg); color:var(--ink);
+    -webkit-tap-highlight-color:transparent;
+    font-family:"Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,-apple-system,sans-serif;
+    line-height:1.55;
+    padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px));
+  }
+  /* 淡水夕陽背景層：固定在畫面後方，夕陽漸層＋河岸剪影（觀音山、情人橋、河面反光） */
+  .sunset-bg{position:fixed;inset:0;z-index:0;pointer-events:none;background:var(--sky-bg);overflow:hidden}
+  .sunset-scene{position:absolute;left:0;bottom:0;width:100%;height:min(36vh,320px);display:block}
+  .sunset-scene .sun{fill:var(--scene-sun)}
+  .sunset-scene .glow{fill:var(--scene-glow)}
+  .sunset-scene .mtn{fill:var(--scene-mtn)}
+  .sunset-scene .shore{fill:var(--scene-shore)}
+  .sunset-scene .bridge{stroke:var(--scene-bridge);fill:none;stroke-linecap:round}
+  .sunset-scene .water{stroke:var(--scene-water);fill:none;stroke-linecap:round}
+  .sunset-scene .bird{stroke:var(--scene-bird);fill:none;stroke-linecap:round}
+  /* 標題區：淡信深綠橫幅＋紅色細線，查詢面板微微疊上橫幅下緣；
+     右下角夕陽餘暉沉向紅色地平線，與頁面背景的淡水夕陽呼應 */
+  .hero{
+    position:relative;z-index:1;overflow:hidden;color:var(--hero-ink);
+    background:
+      radial-gradient(440px 270px at 93% 118%,rgba(246,146,60,.50),rgba(246,36,37,.16) 48%,rgba(246,36,37,0) 72%),
+      linear-gradient(135deg,var(--hero-bg) 0%,var(--hero-bg2) 100%);
+    border-bottom:4px solid var(--red-bright);
+  }
+  .hero::after{
+    content:"";position:absolute;inset:0;pointer-events:none;
+    background:radial-gradient(560px 240px at 88% -30%,rgba(255,255,255,.16),rgba(255,255,255,0) 62%);
+  }
+  .hero-lines{position:absolute;right:-30px;bottom:-46px;width:min(430px,62vw);pointer-events:none}
+  .hero-inner{
+    position:relative;z-index:1;max-width:1080px;margin:0 auto;
+    padding:30px max(16px,env(safe-area-inset-right,0px)) 58px max(16px,env(safe-area-inset-left,0px));
+  }
+  h1{font-size:clamp(26px,4.5vw,36px);line-height:1.25;margin:0 0 12px;letter-spacing:.02em;font-weight:800;color:var(--hero-ink)}
+  .lede{color:var(--hero-muted);margin:0;font-size:15px;list-style:none;padding:0;max-width:720px}
+  .lede b{color:var(--hero-ink)}
+  .lede li{position:relative;padding-left:20px;margin:4px 0}
+  .lede li::before{content:"";position:absolute;left:3px;top:.58em;width:7px;height:7px;border-radius:50%;background:var(--red-bright);box-shadow:0 0 0 3px rgba(246,36,37,.22)}
+  .wrap{position:relative;z-index:1;max-width:1080px;margin:0 auto;padding:0 max(16px,env(safe-area-inset-right,0px)) 56px max(16px,env(safe-area-inset-left,0px))}
+
+  .panel{position:relative;z-index:2;margin-top:-34px;background:var(--surface);border:1px solid var(--line);border-radius:20px;box-shadow:var(--card-shadow-hover);padding:20px}
+  .fields{display:grid;grid-template-columns:1fr 1fr auto;gap:12px;align-items:end}
+  @media (max-width:720px){
+    .fields{grid-template-columns:1fr}
+    .hero-inner{padding-top:24px;padding-bottom:52px}
+    .lede{font-size:14.5px}
+    .panel{padding:16px;border-radius:18px}
+    .card{padding:16px}
+    .clear-btn{width:100%}
+  }
+  label{display:block;font-weight:700;font-size:14px;margin-bottom:6px}
+  label .hint{font-weight:400;color:var(--muted);font-size:12.5px;margin-left:6px}
+  /* 字體 17px（>=16px）：iPhone 點輸入框時不會自動放大畫面 */
+  input[type="search"]{
+    width:100%;min-height:52px;padding:12px 14px;font-size:17px;color:var(--ink);touch-action:manipulation;
+    background:var(--bg);border:1.5px solid var(--line);border-radius:12px;outline:none;
+    font-family:inherit;
+  }
+  input[type="search"]:focus{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
+  input::placeholder{color:var(--muted);opacity:.75;font-size:15px}
+  .field{position:relative;min-width:0}
+  /* 輸入即時建議：浮在輸入框下方，點一下填好 */
+  .suggest{
+    position:absolute;top:calc(100% + 6px);left:0;right:0;z-index:40;
+    background:var(--surface);border:1px solid var(--line);border-radius:12px;
+    box-shadow:var(--shadow);padding:6px;
+  }
+  .suggest[hidden],.voice-btn[hidden],.voice-msg[hidden]{display:none}
+  .suggest-item{
+    display:flex;align-items:center;gap:10px;width:100%;min-height:48px;
+    padding:8px 10px;border:0;border-radius:9px;background:transparent;
+    font-family:inherit;color:var(--ink);text-align:left;cursor:pointer;
+    touch-action:manipulation;-webkit-tap-highlight-color:transparent;
+  }
+  /* 建議清單分隔線：選項之間一條細線，比較好分辨 */
+  .suggest-item + .suggest-item{border-top:1px solid var(--line)}
+  .suggest-item:first-child{border-radius:9px 9px 0 0}
+  .suggest-item:last-child{border-radius:0 0 9px 9px}
+  .suggest-item:only-child{border-radius:9px}
+  .suggest-item.active,.suggest-item:active{background:var(--accent-soft)}
+  .s-main{flex:1;min-width:0}
+  .s-name{display:block;font-size:15.5px;font-weight:700;line-height:1.35;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .s-sub{display:block;font-size:12.5px;color:var(--muted);line-height:1.35;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .s-code{flex:none;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:14px;font-weight:700;letter-spacing:.06em;color:var(--accent)}
+  .suggest-item mark{background:transparent;color:var(--red);font-weight:800}
+  .clear-btn{
+    min-height:52px;padding:0 20px;border-radius:12px;border:1.5px solid var(--line);
+    background:var(--surface);color:var(--ink);font-size:15px;font-weight:600;cursor:pointer;font-family:inherit;
+    transition:transform .12s ease,border-color .12s ease,color .12s ease,background-color .12s ease;
+  }
+  .clear-btn:hover{border-color:var(--red);color:var(--red)}
+  .clear-btn,.more-btn,.bank-tile,.phone a{touch-action:manipulation}
+  .clear-btn:active,.more-btn:active,.bank-tile:active{background:var(--accent-soft)}
+  /* 按壓縮放：點下去微微縮小再彈回，像真的按下去 */
+  .clear-btn:active{transform:scale(.96)}
+  @media (hover:none){
+    .clear-btn:hover{border-color:var(--line);color:var(--ink)}
+    .bank-tile:hover{border-color:var(--line)}
+    .phone a:hover{text-decoration:none}
+  }
+  /* 語音查詢：查詢面板下方一整排深綠按鈕，手機好點 */
+  .voice-btn{
+    display:block;width:100%;margin-top:12px;padding:16px 20px 14px;border:0;border-radius:14px;
+    background:linear-gradient(135deg,var(--code-bg),var(--hero-bg2));color:#ffffff;
+    font-family:inherit;cursor:pointer;touch-action:manipulation;
+    box-shadow:0 6px 16px rgba(6,95,49,.20);
+    transition:transform .12s ease,box-shadow .12s ease;
+  }
+  .voice-btn:active{transform:scale(.98)}
+  .voice-btn .v-title{display:flex;align-items:center;justify-content:center;gap:10px;font-size:20px;font-weight:800;letter-spacing:.04em;line-height:1.3}
+  .voice-btn .v-sub{display:block;margin-top:4px;font-size:14.5px;color:rgba(255,255,255,.86);line-height:1.4}
+  .voice-btn svg{flex:none}
+  .voice-btn.listening{background:linear-gradient(135deg,#b3121a,#7d0d13)}
+  .voice-msg{margin:12px 2px 0;font-size:14.5px;border-radius:12px;padding:11px 14px;background:var(--accent-soft);color:var(--ink)}
+  .voice-msg.error{background:var(--red-soft)}
+  .voice-msg b{color:var(--accent)}
+  .voice-msg.error b{color:var(--red)}
+  .status{margin:22px 2px 12px;font-size:15px;color:var(--muted)}
+  .status b{color:var(--ink)}
+  /* 結果浮現：0.2 秒輕輕上浮淡入，只在結果首次出現（或點選建議帶出新結果）時播一次，打字逐字更新不重播；動畫期間內容
+     照常可看、可點、可繼續打字，不擋操作、不拖慢查詢 */
+  @keyframes resultIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}
+  #results.results-enter .card,
+  #results.results-enter .bank-tile,
+  #results.results-enter .bank-summary,
+  #results.results-enter .empty,
+  #results.results-enter .old-note,
+  #results.results-enter .fuzzy-note{animation:resultIn .2s ease-out both}
+  .old-note,.fuzzy-note{background:var(--red-soft);border:1px solid var(--line);border-radius:14px;box-shadow:var(--card-shadow);padding:13px 15px;margin-bottom:14px;font-size:14.5px}
+  .old-note b,.fuzzy-note b{color:var(--red)}
+
+  .bank-summary{
+    background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--card-shadow);
+    padding:20px;margin-bottom:14px;display:flex;flex-wrap:wrap;gap:16px;align-items:center;justify-content:space-between;
+  }
+  .bank-summary .name{font-size:20px;font-weight:800}
+  .bank-summary .meta{color:var(--muted);font-size:14px;margin-top:2px}
+  .summary-stats{display:flex;gap:10px;flex-wrap:wrap}
+  .stat{background:var(--surface2);border-radius:14px;padding:12px 16px;text-align:center;min-width:104px}
+  .stat .v{font-size:22px;font-weight:800;font-variant-numeric:tabular-nums;line-height:1.2;color:var(--accent)}
+  .stat .k{font-size:12.5px;color:var(--muted)}
+
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:14px}
+  @media (max-width:400px){.grid{grid-template-columns:1fr}}
+  .card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--card-shadow);padding:18px;display:flex;flex-direction:column;gap:12px;content-visibility:auto;contain-intrinsic-size:auto 320px;transition:box-shadow .18s ease,transform .18s ease}
+  @media (hover:hover) and (pointer:fine){.card:hover{box-shadow:var(--card-shadow-hover);transform:translateY(-2px)}}
+  .card .who{font-size:16.5px;font-weight:700;line-height:1.4}
+  .card .who .branch{color:var(--red)}
+  .code-row{display:flex;align-items:stretch;gap:0;background:linear-gradient(135deg,var(--code-bg),var(--hero-bg2));border-radius:14px;overflow:hidden;box-shadow:inset 0 1px 0 rgba(255,255,255,.14),0 6px 16px rgba(6,95,49,.18)}
+  .code-part{flex:1;text-align:center;padding:12px 4px 10px}
+  .code-part + .code-part{border-left:1px dashed rgba(255,255,255,.25)}
+  .code-part .digits{font-family:ui-monospace,"SF Mono",Menlo,Consolas,monospace;font-size:31px;font-weight:700;letter-spacing:.2em;text-indent:.2em;color:var(--code-ink);line-height:1.15}
+  .code-part.branch-part .digits{color:var(--code-dim)}
+  .code-part .cap{font-size:12px;color:rgba(255,255,255,.72);margin-top:2px}
+  .digits-row{display:flex;align-items:flex-start;gap:12px;background:var(--accent-soft);border-radius:14px;padding:13px 15px}
+  .digits-row .big{font-size:20px;font-weight:800;white-space:nowrap;line-height:1.3}
+  .digits-row .lab{font-size:12.5px;color:var(--muted)}
+  .digits-row .note{font-size:13px;color:var(--muted);margin-top:2px}
+  .boxes{display:flex;gap:3px;flex-wrap:wrap;margin-top:6px}
+  .boxes i{width:13px;height:17px;border:1.5px solid var(--accent);border-radius:3px;display:block;opacity:.85}
+  .boxes-row{display:flex;flex-direction:column;align-items:flex-start;gap:4px}
+  .boxes-row .or{font-size:12px;color:var(--muted)}
+  .addr{color:var(--muted);font-size:14px}
+  .phone{font-size:15px}
+  .phone .lab{color:var(--muted);font-size:13px;margin-right:8px}
+  .phone a{color:var(--accent);font-weight:700;text-decoration:none;font-variant-numeric:tabular-nums;letter-spacing:.02em}
+  .phone a:hover{text-decoration:underline}
+  .phone .none{color:var(--muted)}
+
+  .bank-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:12px}
+  @media (max-width:400px){.bank-grid{grid-template-columns:1fr 1fr}}
+  .bank-tile{
+    text-align:left;background:var(--surface);border:1px solid var(--line);border-radius:16px;box-shadow:var(--card-shadow);
+    padding:16px;cursor:pointer;font-family:inherit;color:var(--ink);min-height:44px;
+    content-visibility:auto;contain-intrinsic-size:auto 104px;transition:box-shadow .18s ease,transform .18s ease,border-color .18s ease;
+  }
+  @media (hover:hover) and (pointer:fine){.bank-tile:hover{border-color:var(--accent);box-shadow:var(--card-shadow-hover);transform:translateY(-2px)}}
+  .bank-tile .code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:22px;font-weight:700;letter-spacing:.16em;color:var(--accent)}
+  .bank-tile .nm{font-weight:700;margin-top:2px}
+  .bank-tile .dg{color:var(--muted);font-size:13px;margin-top:2px}
+
+  .empty{background:var(--surface);border:1px dashed var(--line);border-radius:var(--radius);box-shadow:var(--card-shadow);padding:30px 20px;text-align:center;color:var(--muted)}
+  .empty .t{font-size:17px;font-weight:700;color:var(--ink);margin-bottom:6px}
+  .more-wrap{text-align:center;margin-top:18px}
+  .more-btn{min-height:48px;padding:10px 28px;border-radius:12px;border:1.5px solid var(--accent);background:transparent;color:var(--accent);font-size:15px;font-weight:700;cursor:pointer;font-family:inherit}
+
+  @media (prefers-reduced-motion: reduce){
+    .voice-btn,.clear-btn,.card,.bank-tile{transition:none}
+    .voice-btn:active,.clear-btn:active,.card:hover,.bank-tile:hover{transform:none}
+    #results.results-enter .card,#results.results-enter .bank-tile,
+    #results.results-enter .bank-summary,#results.results-enter .empty,
+    #results.results-enter .old-note,#results.results-enter .fuzzy-note{animation:none}
+  }
+  .credit{margin-top:36px;text-align:center;font-size:11.5px;color:var(--muted);letter-spacing:.08em;opacity:.75}
+</style>
+<script defer src="assets/data.js"></script>
+<script defer src="assets/app.js"></script>
+</head>
+<body>
+<!-- 淡水夕陽背景：固定漸層＋河岸剪影，純裝飾，不擋查詢內容 -->
+<div class="sunset-bg" aria-hidden="true">
+  <svg class="sunset-scene" viewBox="0 0 1440 320" preserveAspectRatio="xMaxYMax slice">
+    <circle class="glow" cx="1140" cy="215" r="150"/>
+    <circle class="sun" cx="1140" cy="215" r="64"/>
+    <path class="bird" stroke-width="2.4" d="M1236 84 q7 -7 14 0 q7 -7 14 0"/>
+    <path class="bird" stroke-width="2" d="M1308 58 q6 -6 12 0 q6 -6 12 0"/>
+    <path class="mtn" d="M0 320 L0 252 C160 224 300 158 500 178 C680 196 800 246 980 252 C1140 258 1300 244 1440 252 L1440 320 Z"/>
+    <path class="shore" d="M0 320 L0 296 C240 284 520 300 820 292 C1080 285 1280 296 1440 290 L1440 320 Z"/>
+    <g class="bridge">
+      <path stroke-width="4" d="M990 282 L1440 282"/>
+      <path stroke-width="5" d="M1215 282 L1155 168"/>
+      <path stroke-width="1.6" d="M1155 168 L1020 282 M1155 168 L1085 282 M1155 168 L1270 282 M1155 168 L1340 282 M1155 168 L1410 282"/>
+    </g>
+    <g class="water" stroke-width="3">
+      <path d="M1064 294 L1216 294"/>
+      <path d="M1088 305 L1192 305"/>
+      <path d="M1110 315 L1170 315"/>
+    </g>
+  </svg>
+</div>
+<header class="hero">
+  <svg class="hero-lines" viewBox="0 0 430 180" aria-hidden="true"><defs><radialGradient id="heroSun" cx="50%" cy="38%" r="65%"><stop offset="0%" stop-color="#ffdfae"/><stop offset="62%" stop-color="#ffb25e"/><stop offset="100%" stop-color="#f26d3d"/></radialGradient></defs><circle cx="345" cy="122" r="64" fill="#f6923c" opacity=".28"/><circle cx="345" cy="122" r="30" fill="url(#heroSun)" opacity=".92"/><path d="M262 56 q6 -6 12 0 q6 -6 12 0" fill="none" stroke="#ffffff" stroke-width="1.8" stroke-linecap="round" opacity=".5"/><path d="M296 38 q5 -5 10 0 q5 -5 10 0" fill="none" stroke="#ffffff" stroke-width="1.6" stroke-linecap="round" opacity=".4"/><path d="M-10 180 L-10 140 C70 120 130 98 205 110 C280 122 340 140 445 130 L445 180 Z" fill="#032d18" opacity=".38"/><g fill="none" stroke="#ffd9a8" stroke-width="1.6" opacity=".34"><path d="M-10 150 C90 110 150 170 250 128 C330 94 390 118 445 84"/><path d="M-10 122 C90 84 160 142 260 100 C340 66 395 90 445 56"/><path d="M-10 94 C95 58 170 114 270 74 C345 44 400 64 445 30"/><path d="M-10 66 C100 34 180 86 282 48 C352 22 405 38 445 8"/></g></svg>
+  <div class="hero-inner">
+  <h1>銀行分行代碼查詢工具</h1>
+  <ul class="lede">
+    <li>銀行欄可打<b>全名、簡稱或 3 碼代碼</b>（例：中信、822、國泰世華、郵局）</li>
+    <li><b>農漁會可省略區／鄉／鎮／市</b>（例：三芝農會、埔里農會）</li>
+    <li>分行欄打<b>分行名稱</b>（例：敦北、和平）</li>
+    <li>結果會同時顯示該銀行的<b>帳號可能碼數</b>，以及分行的<b>地址與電話</b></li>
+  </ul>
+  </div>
+</header>
+<main class="wrap">
+
+  <section class="panel" aria-label="查詢">
+    <div class="fields">
+      <div class="field">
+        <label for="bankInput">銀行名稱／簡稱／代碼</label>
+        <input id="bankInput" type="search" placeholder="例：中信、822、三芝農會" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="search" role="combobox" aria-expanded="false" aria-controls="bankSuggest" aria-autocomplete="list">
+        <div class="suggest" id="bankSuggest" role="listbox" aria-label="銀行建議" hidden></div>
+      </div>
+      <div class="field">
+        <label for="branchInput">分行名稱<span class="hint">可留空，留空列出該行全部分行</span></label>
+        <input id="branchInput" type="search" placeholder="例：敦北、和平分行、總行／總社（營業部）" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="search" role="combobox" aria-expanded="false" aria-controls="branchSuggest" aria-autocomplete="list">
+        <div class="suggest" id="branchSuggest" role="listbox" aria-label="分行建議" hidden></div>
+      </div>
+      <button class="clear-btn" id="clearBtn" type="button">清除</button>
+    </div>
+    <button class="voice-btn" id="voiceBtn" type="button" aria-pressed="false">
+      <span class="v-title"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0"/><path d="M12 19v3"/></svg><span id="voiceTitle">語音查詢</span></span>
+      <span class="v-sub" id="voiceSub">說「中信敦北」，或只說銀行／分行名稱</span>
+    </button>
+    <p class="voice-msg" id="voiceMsg" aria-live="polite" hidden></p>
+    <script>
+    /* 被包在 iframe 內（公開連結）時外層會擋麥克風，語音欄直接隱藏不要看到；
+       在 Muse 內直接開啟（頂層）則正常顯示語音查詢。 */
+    try{
+      if(window.self !== window.top) document.getElementById("voiceBtn").hidden = true;
+    }catch(e){
+      document.getElementById("voiceBtn").hidden = true;
+    }
+    </script>
+  </section>
+
+  <p class="status" id="status" aria-live="polite">資料載入中…</p>
+  <div id="results"></div>
+
+  <!-- 資料更新日期：每週更新分行資料時，須同步修改下面這行日期 -->
+  <footer class="credit">資料更新：2026/12/12 ・ © 2026 庭瑋</footer>
+</main>
+
+
+<script>
+    /* 資料／程式若載入失敗，給重新整理提示，不要一直停在載入中 */
+    setTimeout(function(){
+      if(!window.__bankAppReady){
+        var el=document.getElementById("status");
+        if(el && el.textContent.indexOf("載入中")>=0) el.textContent="載入較久，請檢查網路後重新整理頁面。";
+      }
+    },10000);
+  </script>
+</body>
+</html>
