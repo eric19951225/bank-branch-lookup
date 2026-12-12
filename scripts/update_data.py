@@ -11,8 +11,9 @@
 - assets/data.js 的 BRANCH_DATA（分行代碼、名稱、地址以官方為準重建；
   電話官方 CSV 沒有，沿用既有資料以 7 碼代碼對照，新分行電話留空）
 - index.html 頁尾「資料更新」日期（僅在資料有異動時更新）
+- index.html 頁尾「最後同步」日期（每次成功檢查都更新，無異動也寫檔）
 
-無異動時不寫檔（workflow 因此不會 commit）。抓取失敗或資料異常
+抓取失敗或資料異常
 （筆數過少、範例分行消失）時以非 0 結束且不寫檔，避免壞資料上線。
 """
 import csv
@@ -147,8 +148,16 @@ def main() -> int:
             print(f"範例 {code7} 驗證失敗，不更新", file=sys.stderr)
             return 1
 
+    today = datetime.now(timezone(timedelta(hours=8))).strftime("%Y/%m/%d")
     if banks == old_banks and branch_data == old_branch_data:
-        print("資料無異動，不寫檔")
+        if dry_run:
+            print("資料無異動（--dry-run，未寫檔）")
+            return 0
+        html = INDEX_HTML.read_text(encoding="utf-8")
+        html_new = re.sub(r"最後同步：\d{4}/\d{2}/\d{2}", f"最後同步：{today}", html)
+        if html_new != html:
+            INDEX_HTML.write_text(html_new, encoding="utf-8")
+        print(f"資料無異動，已更新最後同步日期 {today}")
         return 0
 
     old_flat = {
@@ -168,7 +177,6 @@ def main() -> int:
         print("（--dry-run，未寫檔）")
         return 0
 
-    today = datetime.now(timezone(timedelta(hours=8))).strftime("%Y/%m/%d")
     new_header = re.sub(r"（\d{4}-\d{2}-\d{2} 下載）", f"（{today.replace('/', '-')} 下載）", header)
     DATA_JS.write_text(
         new_header
@@ -178,6 +186,7 @@ def main() -> int:
     )
     html = INDEX_HTML.read_text(encoding="utf-8")
     html_new = re.sub(r"資料更新：\d{4}/\d{2}/\d{2}", f"資料更新：{today}", html)
+    html_new = re.sub(r"最後同步：\d{4}/\d{2}/\d{2}", f"最後同步：{today}", html_new)
     if html_new != html:
         INDEX_HTML.write_text(html_new, encoding="utf-8")
     print(f"已更新 assets/data.js，資料日期 {today}")
