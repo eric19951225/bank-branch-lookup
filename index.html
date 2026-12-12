@@ -13,6 +13,9 @@
 <meta name="theme-color" media="(prefers-color-scheme: light)" content="#065f31">
 <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0a2a18">
 <meta name="format-detection" content="telephone=no">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
 <title>銀行分行代碼查詢工具</title>
 <style>
   :root{
@@ -335,5 +338,6 @@
       }
     },10000);
   </script>
+<script>if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js');</script>
 </body>
 </html>
