@@ -10,8 +10,9 @@
   已無的機構保留，避免查詢突然查不到，舊銀行別名在 app.js 不受影響）
 - assets/data.js 的 BRANCH_DATA（分行代碼、名稱、地址以官方為準重建；
   電話官方 CSV 沒有，沿用既有資料以 7 碼代碼對照，新分行電話留空）
-- index.html 頁尾「資料更新」日期（僅在資料有異動時更新）
-- index.html 頁尾「最後同步」日期（每次成功檢查都更新，無異動也寫檔）
+- index.html 頁尾「資料異動」日期（僅在分行資料真的有異動時更新；
+  data.js 註解不含日期、不參與異動判定）
+- index.html 頁尾「資料更新」日期（每次成功檢查都更新，無異動也寫檔）
 
 抓取失敗或資料異常
 （筆數過少、範例分行消失）時以非 0 結束且不寫檔，避免壞資料上線。
@@ -148,27 +149,31 @@ def main() -> int:
             print(f"範例 {code7} 驗證失敗，不更新", file=sys.stderr)
             return 1
 
-    today = datetime.now(timezone(timedelta(hours=8))).strftime("%Y/%m/%d")
-    if banks == old_banks and branch_data == old_branch_data:
-        if dry_run:
-            print("資料無異動（--dry-run，未寫檔）")
-            return 0
-        html = INDEX_HTML.read_text(encoding="utf-8")
-        html_new = re.sub(r"最後同步：\d{4}/\d{2}/\d{2}", f"最後同步：{today}", html)
-        if html_new != html:
-            INDEX_HTML.write_text(html_new, encoding="utf-8")
-        print(f"資料無異動，已更新最後同步日期 {today}")
-        return 0
-
     old_flat = {
         code + entry.split("|")[0]: entry
         for code, packed in old_branch_data
         for entry in packed.split(";")
     }
+    today = datetime.now(timezone(timedelta(hours=8))).strftime("%Y/%m/%d")
+    # 以機構名稱與逐筆分行內容判定異動；註解、排序等格式差異不算異動
+    if banks == old_banks and flat == old_flat:
+        if dry_run:
+            print("資料無異動（--dry-run，未寫檔）")
+            return 0
+        html = INDEX_HTML.read_text(encoding="utf-8")
+        html_new = re.sub(r"資料更新：\d{4}/\d{2}/\d{2}", f"資料更新：{today}", html)
+        if html_new != html:
+            INDEX_HTML.write_text(html_new, encoding="utf-8")
+        print(f"資料無異動，已更新資料更新日期 {today}")
+        return 0
+
     added = sorted(set(flat) - set(old_flat))
     removed = sorted(set(old_flat) - set(flat))
     changed = sorted(k for k in set(flat) & set(old_flat) if flat[k] != old_flat[k])
-    print(f"異動：新增 {len(added)}、移除 {len(removed)}、變更 {len(changed)} 筆分行")
+    bank_changed = sorted(k for k in set(banks) | set(old_banks) if banks.get(k) != old_banks.get(k))
+    print(f"異動：新增 {len(added)}、移除 {len(removed)}、變更 {len(changed)} 筆分行；機構名稱變更 {len(bank_changed)} 家")
+    for code in bank_changed[:20]:
+        print(f"  機構 {code} {old_banks.get(code, '')} -> {banks.get(code, '')}")
     for label, codes in (("新增", added), ("移除", removed), ("變更", changed)):
         for code7 in codes[:20]:
             print(f"  {label} {code7} {flat.get(code7, old_flat.get(code7, ''))}")
@@ -177,7 +182,9 @@ def main() -> int:
         print("（--dry-run，未寫檔）")
         return 0
 
-    new_header = re.sub(r"（\d{4}-\d{2}-\d{2} 下載）", f"（{today.replace('/', '-')} 下載）", header)
+    # 註解不寫日期，避免註解日期被誤判為資料異動
+    new_header = re.sub(r"（\d{4}-\d{2}-\d{2} 下載）", "（下載）", header)
+    new_header = new_header.replace("頁尾「資料更新」日期", "頁尾「資料異動」日期")
     DATA_JS.write_text(
         new_header
         + "var BANKS = " + json.dumps(banks, ensure_ascii=False, separators=(",", ":")) + ";\n"
@@ -185,8 +192,8 @@ def main() -> int:
         encoding="utf-8",
     )
     html = INDEX_HTML.read_text(encoding="utf-8")
-    html_new = re.sub(r"資料更新：\d{4}/\d{2}/\d{2}", f"資料更新：{today}", html)
-    html_new = re.sub(r"最後同步：\d{4}/\d{2}/\d{2}", f"最後同步：{today}", html_new)
+    html_new = re.sub(r"資料異動：\d{4}/\d{2}/\d{2}", f"資料異動：{today}", html)
+    html_new = re.sub(r"資料更新：\d{4}/\d{2}/\d{2}", f"資料更新：{today}", html_new)
     if html_new != html:
         INDEX_HTML.write_text(html_new, encoding="utf-8")
     print(f"已更新 assets/data.js，資料日期 {today}")
