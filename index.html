@@ -90,8 +90,8 @@
     position:relative;z-index:1;max-width:1080px;margin:0 auto;
     padding:30px max(16px,env(safe-area-inset-right,0px)) 58px max(16px,env(safe-area-inset-left,0px));
   }
-  h1{font-size:clamp(26px,4.5vw,36px);line-height:1.25;margin:0 0 12px;letter-spacing:.02em;font-weight:800;color:var(--hero-ink)}
-  .lede{color:var(--hero-muted);margin:0;font-size:15px;list-style:none;padding:0;max-width:720px}
+  .title-sub{font-size:13px;font-weight:600;letter-spacing:.08em;color:var(--hero-muted);white-space:nowrap}h1{font-size:clamp(26px,4.5vw,36px);line-height:1.25;margin:0 0 2px;letter-spacing:.02em;font-weight:800;color:var(--hero-ink)}
+  .lede{color:var(--hero-muted);margin:0;font-size:15px;list-style:none;padding:10px 0 0;border-top:3px solid var(--red-bright);max-width:720px}
   .lede b{color:var(--hero-ink)}
   .lede li{position:relative;padding-left:20px;margin:4px 0}
   .lede li::before{content:"";position:absolute;left:3px;top:.58em;width:7px;height:7px;border-radius:50%;background:var(--red-bright);box-shadow:0 0 0 3px rgba(246,36,37,.22)}
@@ -143,7 +143,7 @@
   .s-code{flex:none;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:14px;font-weight:700;letter-spacing:.06em;color:var(--accent)}
   .suggest-item mark{background:transparent;color:var(--red);font-weight:800}
   .clear-btn{
-    min-height:52px;padding:0 20px;border-radius:12px;border:1.5px solid var(--line);
+    flex:none;min-height:52px;padding:0 20px;border-radius:12px;border:1.5px solid var(--line);
     background:var(--surface);color:var(--ink);font-size:15px;font-weight:600;cursor:pointer;font-family:inherit;
     transition:transform .12s ease,border-color .12s ease,color .12s ease,background-color .12s ease;
   }
@@ -157,9 +157,9 @@
     .bank-tile:hover{border-color:var(--line)}
     .phone a:hover{text-decoration:none}
   }
-  /* 語音查詢：查詢面板下方一整排深綠按鈕，手機好點 */
+  .voice-row{display:flex;gap:12px;margin-top:12px;align-items:stretch}/* 語音查詢與清除同一行 */
   .voice-btn{
-    display:block;width:100%;margin-top:12px;padding:16px 20px 14px;border:0;border-radius:14px;
+    display:flex;align-items:center;justify-content:center;flex:1;width:auto;margin-top:0;padding:14px 20px;border:0;border-radius:14px;
     background:linear-gradient(135deg,var(--code-bg),var(--hero-bg2));color:#ffffff;
     font-family:inherit;cursor:pointer;touch-action:manipulation;
     box-shadow:0 6px 16px rgba(6,95,49,.20);
@@ -194,7 +194,7 @@
   }
   .bank-summary .name{font-size:20px;font-weight:800}
   .bank-summary .meta{color:var(--muted);font-size:14px;margin-top:2px}
-  .summary-stats{display:flex;gap:10px;flex-wrap:wrap}
+  .summary-stats{display:grid;grid-template-columns:1fr 1fr;gap:10px;width:100%;align-items:stretch}.stat{height:100%;box-sizing:border-box}.stat:nth-child(2){background:#ffe9d6}.stat:nth-child(2) .v{color:#7a3b12}.stat:nth-child(2) .k{color:#9a5a1e}
   .stat{background:var(--surface2);border-radius:14px;padding:12px 16px;text-align:center;min-width:104px}
   .stat .v{font-size:22px;font-weight:800;font-variant-numeric:tabular-nums;line-height:1.2;color:var(--accent)}
   .stat .k{font-size:12.5px;color:var(--muted)}
@@ -219,7 +219,7 @@
   .boxes i{width:13px;height:17px;border:1.5px solid var(--accent);border-radius:3px;display:block;opacity:.85}
   .boxes-row{display:flex;flex-direction:column;align-items:flex-start;gap:4px}
   .boxes-row .or{font-size:12px;color:var(--muted)}
-  .addr{color:var(--muted);font-size:14px}
+  .addr{color:var(--muted);font-size:14px}.addr a{color:var(--accent);text-decoration:none}.ico{color:#f6923c;font-style:normal;margin-right:4px}
   .phone{font-size:15px}
   .phone .lab{color:var(--muted);font-size:13px;margin-right:8px}
   .phone a{color:var(--accent);font-weight:700;text-decoration:none;font-variant-numeric:tabular-nums;letter-spacing:.02em}
@@ -250,7 +250,7 @@
     #results.results-enter .bank-summary,#results.results-enter .empty,
     #results.results-enter .old-note,#results.results-enter .fuzzy-note{animation:none}
   }
-  .credit{margin-top:36px;text-align:center;font-size:clamp(9.5px,2.95vw,11.5px);color:var(--muted);letter-spacing:.02em;opacity:.75;white-space:nowrap}
+  .credit{white-space:nowrap;margin-top:36px;text-align:center;font-size:clamp(9.5px,2.95vw,11.5px);color:var(--muted);letter-spacing:.02em;opacity:.75;white-space:nowrap}
 </style>
 <script defer src="assets/data.js?v=20261214-2"></script>
 <script defer src="assets/app.js?v=20261214-2"></script>
@@ -282,10 +282,10 @@
   <div class="hero-inner">
   <h1>銀行分行代碼查詢 <span class="title-sub">FISC・銀行局・中央銀行</span></h1>
   <ul class="lede">
-    <li>銀行欄可打<b>全名、簡稱或 3 碼代碼</b>（例：中信、822、國泰世華、郵局）</li>
-    <li><b>農漁會可省略區／鄉／鎮／市</b>（例：三芝農會、埔里農會）</li>
-    <li>分行欄打<b>分行名稱</b>（例：敦北、和平）</li>
-    <li>結果會同時顯示該銀行的<b>帳號可能碼數</b>，以及分行的<b>地址與電話</b></li>
+    <li>銀行欄可打<b>名稱</b>、<b>簡稱</b>、<b>3 碼代碼</b></li>
+    <li>農漁會可省略<b>區</b>、<b>鄉</b>、<b>鎮</b>、<b>市</b></li>
+    <li>分行欄打<b>分行名稱</b></li>
+    <li>結果顯示<b>帳號碼數</b>、<b>分行地址</b>、<b>分行電話</b></li>
   </ul>
   </div>
 </header>
@@ -300,23 +300,23 @@
       </div>
       <div class="field">
         <label for="branchInput">分行名稱<span class="hint">可留空，留空列出該行全部分行</span></label>
-        <input id="branchInput" type="search" placeholder="例：敦北、和平分行、總行／總社（營業部）" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="search" role="combobox" aria-expanded="false" aria-controls="branchSuggest" aria-autocomplete="list">
+        <input id="branchInput" type="search" placeholder="例：敦北、總行／總社（營業部）" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="search" role="combobox" aria-expanded="false" aria-controls="branchSuggest" aria-autocomplete="list">
         <div class="suggest" id="branchSuggest" role="listbox" aria-label="分行建議" hidden></div>
       </div>
-      <button class="clear-btn" id="clearBtn" type="button">清除</button>
+      <!--clear-moved-->
     </div>
-    <button class="voice-btn" id="voiceBtn" type="button" aria-pressed="false">
+    <div class="voice-row"><button class="voice-btn" id="voiceBtn" type="button" aria-pressed="false">
       <span class="v-title"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0"/><path d="M12 19v3"/></svg><span id="voiceTitle">語音查詢</span></span>
-      <span class="v-sub" id="voiceSub">說「中信敦北」，或只說銀行／分行名稱</span>
+      <!--voice-sub-removed-->
     </button>
-    <p class="voice-msg" id="voiceMsg" aria-live="polite" hidden></p>
+    <button class="clear-btn" id="clearBtn" type="button">清除</button></div><p class="voice-msg" id="voiceMsg" aria-live="polite" hidden></p>
     <script>
     /* 被包在 iframe 內（公開連結）時外層會擋麥克風，語音欄直接隱藏不要看到；
        在 Muse 內直接開啟（頂層）則正常顯示語音查詢。 */
     try{
-      if(window.self !== window.top) document.getElementById("voiceBtn").hidden = true;
+      if(window.self !== window.top) /* 網站版語音正常顯示 */;
     }catch(e){
-      document.getElementById("voiceBtn").hidden = true;
+      /* 網站版語音正常顯示 */;
     }
     </script>
   </section>
