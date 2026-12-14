@@ -682,13 +682,18 @@ function digitsHtml(code, branchCode, noteOnly){
   var cacheKey = code + (code === "700" ? "|" + branchCode : "") + (noteOnly ? "|note" : "");
   if(digitsCache[cacheKey]) return digitsCache[cacheKey];
   var info = acctInfo(code, branchCode);
-  var html = '<div class="digits-row"><div>'
-    + (noteOnly ? "" : '<div class="lab">該銀行帳號可能碼數</div>')
-    + (noteOnly ? "" : '<div class="big">'+esc(info.label)+"</div>")
-    + (noteOnly ? "" : boxesHtml(info.lens))
-    + (info.note ? '<div class="note">'+esc(info.note)+"</div>" : "")
-    + "</div></div>";
-  if(noteOnly && !info.note) html = ""; digitsCache[cacheKey] = html;
+  var html;
+  if(noteOnly){
+    html = info.note ? '<div class="acct-note">' + esc(info.note) + "</div>" : "";
+  }else{
+    html = '<div class="digits-row"><div>'
+      + '<div class="lab">該銀行帳號可能碼數</div>'
+      + '<div class="big">' + esc(info.label) + "</div>"
+      + boxesHtml(info.lens)
+      + (info.note ? '<div class="note">' + esc(info.note) + "</div>" : "")
+      + "</div></div>";
+  }
+  digitsCache[cacheKey] = html;
   return html;
 }
 function cardHtml(b, showAcct){
@@ -702,8 +707,8 @@ function cardHtml(b, showAcct){
     +   '<div class="code-part branch-part"><div class="digits">'+bcode+'</div><div class="cap">分行代碼</div></div>'
     + "</div>"
     + digitsHtml(code,bcode,!showAcct)
-    + (addr ? '<div class="addr"><span class="ico">⌖</span><a href="https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(BANKS[code]+" "+bname+" "+addr)+'" target="_blank" rel="noopener">'+esc(addr)+"</a></div>" : "")
-    + '<div class="phone"><span class="ico">☎︎</span>'
+    + (addr ? '<div class="addr"><span class="ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path fill-rule="evenodd" d="M12 2a7 7 0 0 0-7 7c0 5.2 7 13 7 13s7-7.8 7-13a7 7 0 0 0-7-7zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5z"/></svg></span><a href="https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(BANKS[code]+" "+bname+" "+addr)+'" target="_blank" rel="noopener">'+esc(addr)+"</a></div>" : "")
+    + '<div class="phone"><span class="ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6.6 10.8c1.4 2.8 3.8 5.1 6.6 6.6l2.2-2.2c.3-.3.7-.4 1-.2 1.1.4 2.3.6 3.6.6.6 0 1 .4 1 1V20c0 .6-.4 1-1 1C10.6 21 3 13.4 3 4c0-.6.4-1 1-1h3.5c.6 0 1 .4 1 1 0 1.2.2 2.5.6 3.6.1.3 0 .7-.2 1l-2.3 2.2z"/></svg></span>'
     + (phone ? '<a href="tel:+886'+esc(phone.split(/[\s~]/)[0].replace(/^0/,"").replace(/[^\d]/g,""))+'">'+esc(phone)+"</a>"
              : '<span class="none">未提供</span>')
     + "</div>"
@@ -734,7 +739,6 @@ function summaryHtml(code){
 }
 
 function bankTileHtml(code, extra){
-  var info = acctInfo(code,"");
   return '<button type="button" class="bank-tile" data-bank="'+code+'">'
     + '<div class="code">'+code+'</div><div class="nm">'+esc(BANKS[code])+"</div>"
     + '<div class="dg">'+(branchCount[code]||0)+" 個分行"
@@ -809,7 +813,7 @@ function renderInner(){
       statusEl.innerHTML = (isCode3
         ? "銀行代碼「<b>"+esc(bq)+"</b>」不存在，你是不是要找下面哪一家？"
         : "找不到銀行「<b>"+esc(bq)+"</b>」，你是不是要找下面哪一家？")
-        + "點一家繼續查"+(rq ? "（分行欄「"+esc(rq)+"」會保留）" : "")+"：";
+        + "點一家繼續查"+(rq ? "（分行欄「"+esc(rq)+"」會保留）" : "");
       resultsEl.innerHTML = '<div class="bank-grid">' + cands.slice(0, isCode3 ? 12 : 8).map(function(m){
         return bankTileHtml(m.code, m.old ? '<br>舊名「'+esc(m.old.label)+'」導向此行' : "");
       }).join("") + "</div>";
@@ -916,7 +920,7 @@ function renderInner(){
   }, 0);
 
   if(hits.length === 0 && headFallback.length){
-    statusEl.innerHTML = "找到 <b>"+fallbackTotal+"</b> 個分行：";
+    statusEl.innerHTML = "找到 <b>"+fallbackTotal+"</b> 個分行";
     resultsEl.innerHTML = fuzzyBankNote + oldNoticeHtml(oldMatches) + headFallbackHtml()
       + moreHtml(fallbackTotal);
     return;
@@ -932,15 +936,8 @@ function renderInner(){
       + "</div>";
     return;
   }
-
-  var desc = [];
-  if(seven) desc.push("代碼 <b>"+seven+"</b>");
-  else {
-    if(bq) desc.push("銀行「<b>"+esc(bq)+"</b>」");
-    if(rq) desc.push("分行「<b>"+esc(rq)+"</b>」");
-  }
   statusEl.innerHTML = "找到 <b>"+hits.length+"</b> 個分行"
-    + (hits.length > showLimit ? "，先顯示前 "+showLimit+" 個，加上分行關鍵字可以縮小範圍" : "")+"：";
+    + (hits.length > showLimit ? "，先顯示前 "+showLimit+" 個，加上分行關鍵字可以縮小範圍" : "");
 
   resultsEl.innerHTML = fuzzyBankNote + branchFuzzyNote + oldNoticeHtml(oldMatches) + (singleBank ? summaryHtml(singleBank) : "")
     + '<div class="grid">' + hits.slice(0,showLimit).map(function(h){ return cardHtml(h.b, !singleBank); }).join("") + "</div>"
@@ -1286,7 +1283,6 @@ var branchSuggest = setupSuggest(branchInput, document.getElementById("branchSug
    聽錯同音字時把聽到的原文填入，交給既有容錯顯示最接近的結果並提醒確認。 */
 var voiceBtn = document.getElementById("voiceBtn");
 var voiceTitle = document.getElementById("voiceTitle");
-var voiceSub = document.getElementById("voiceSub");
 var voiceMsg = document.getElementById("voiceMsg");
 function voiceSay(html, isError){
   voiceMsg.innerHTML = html;
@@ -1391,7 +1387,6 @@ function voiceResetBtn(){
   voiceBtn.classList.remove("listening");
   voiceBtn.setAttribute("aria-pressed", "false");
   voiceTitle.textContent = "語音查詢";
-  (voiceSub||{}).textContent = "說「中信敦北」，或只說銀行／分行名稱";
 }
 voiceBtn.addEventListener("click", function(){
   if(voiceListening && recog){ recog.stop(); return; }
@@ -1412,7 +1407,6 @@ voiceBtn.addEventListener("click", function(){
     voiceBtn.classList.add("listening");
     voiceBtn.setAttribute("aria-pressed", "true");
     voiceTitle.textContent = "聆聽中…再點一下停止";
-    (voiceSub||{}).textContent = "請說銀行與分行，例如「中信敦北」";
   };
   recog.onresult = function(e){
     var alts = e.results[0], picked = null, heard = "";
