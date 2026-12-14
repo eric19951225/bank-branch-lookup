@@ -1472,7 +1472,6 @@ resultsEl.addEventListener("click", function(e){
   if(t.id === "moreBtn"){ showLimit += 120; renderNow(); return; }
 });
 
-
 render();
 /* 桌機開啟即聚焦銀行欄，少點一次；手機不自動彈鍵盤，避免遮住說明 */
 if(finePointer) bankInput.focus({preventScroll:true});

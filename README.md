@@ -12,7 +12,7 @@
 
 - 分行資料來自中央銀行於政府資料開放平臺的「總分支機構位置」查詢一覽表
   （資料集 24323，由財金資訊公司每日更新），依政府資料開放授權條款使用。
-- `.github/workflows/update-data.yml` 每週一台灣時間上午約 10 點自動執行
+- `.github/workflows/update-data.yml` 每日台灣時間上午約 10 點自動執行
   `scripts/update_data.py` 抓最新官方資料，更新 `assets/data.js` 與頁尾
   資料日期；無異動不 commit，有異動自動 commit，GitHub Pages 隨即更新。
 - 電話官方 CSV 未提供，沿用既有資料以 7 碼代碼對照；新設分行電話可能暫缺。

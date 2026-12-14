@@ -79,7 +79,7 @@
     background:
       radial-gradient(440px 270px at 93% 118%,rgba(246,146,60,.50),rgba(246,36,37,.16) 48%,rgba(246,36,37,0) 72%),
       linear-gradient(135deg,var(--hero-bg) 0%,var(--hero-bg2) 100%);
-    
+
   }
   .hero::after{
     content:"";position:absolute;inset:0;pointer-events:none;
@@ -167,7 +167,7 @@
   }
   .voice-btn:active{transform:scale(.98)}
   .voice-btn .v-title{display:flex;align-items:center;justify-content:center;gap:10px;font-size:20px;font-weight:800;letter-spacing:.04em;line-height:1.3}
-  
+
   .voice-btn svg{flex:none}
   .voice-btn.listening{background:linear-gradient(135deg,#b3121a,#7d0d13)}
   .voice-msg{margin:12px 2px 0;font-size:14.5px;border-radius:12px;padding:11px 14px;background:var(--accent-soft);color:var(--ink)}
@@ -193,7 +193,7 @@
     padding:20px;margin-bottom:14px;display:flex;flex-wrap:wrap;gap:16px;align-items:center;justify-content:space-between;
   }
   .bank-summary .name{font-size:20px;font-weight:800}.bank-summary .meta{color:var(--muted);font-size:14px;margin-top:2px}
-  
+
   .summary-stats{display:grid;grid-template-columns:1fr 1fr;gap:10px;width:100%;align-items:stretch}.stat:nth-child(2){background:#ffe9d6}.stat:nth-child(2) .v{color:#7a3b12}.stat:nth-child(2) .k{color:#9a5a1e}
   .stat{height:100%;box-sizing:border-box;background:var(--surface2);border-radius:14px;padding:12px 16px;text-align:center;min-width:104px}
   .stat .v{font-size:22px;font-weight:800;font-variant-numeric:tabular-nums;line-height:1.2;color:var(--accent)}
@@ -221,7 +221,7 @@
   .boxes-row .or{font-size:12px;color:var(--muted)}
   .addr{color:var(--muted);font-size:14px}.addr a{color:var(--accent);text-decoration:none}.ico{color:#f6923c;font-style:normal;margin-right:4px}
   .phone{font-size:15px}
-  
+
   .phone a{color:var(--accent);font-weight:700;text-decoration:none;font-variant-numeric:tabular-nums;letter-spacing:.02em}
   .phone a:hover{text-decoration:underline}
   .phone .none{color:var(--muted)}
@@ -252,8 +252,8 @@
   }
   .credit{white-space:nowrap;margin-top:36px;text-align:center;font-size:clamp(9.5px,2.95vw,11.5px);color:var(--muted);letter-spacing:.02em;opacity:.75}
 </style>
-<script defer src="assets/data.js?v=20261214-7"></script>
-<script defer src="assets/app.js?v=20261214-7"></script>
+<script defer src="assets/data.js?v=20261214-8"></script>
+<script defer src="assets/app.js?v=20261214-8"></script>
 </head>
 <body>
 <!-- 淡水夕陽背景：固定漸層＋河岸剪影，純裝飾，不擋查詢內容 -->
@@ -303,14 +303,14 @@
         <input id="branchInput" type="search" placeholder="例：敦北、總行／總社（營業部）" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="search" role="combobox" aria-expanded="false" aria-controls="branchSuggest" aria-autocomplete="list">
         <div class="suggest" id="branchSuggest" role="listbox" aria-label="分行建議" hidden></div>
       </div>
-      
+
     </div>
     <div class="voice-row"><button class="voice-btn" id="voiceBtn" type="button" aria-pressed="false">
       <span class="v-title"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0"/><path d="M12 19v3"/></svg><span id="voiceTitle">語音查詢</span></span>
-      
+
     </button>
     <button class="clear-btn" id="clearBtn" type="button">清除</button></div><p class="voice-msg" id="voiceMsg" aria-live="polite" hidden></p>
-    
+
   </section>
 
   <p class="status" id="status" aria-live="polite">資料載入中…</p>
@@ -319,7 +319,6 @@
   <!-- 資料異動日期：分行資料真的有異動時才改；資料更新日期：每次檢查都改 -->
   <footer class="credit">資料異動：2026/12/14 ・ 資料更新：2026/12/14 ・ © 2026 庭瑋</footer>
 </main>
-
 
 <script>
     /* 資料／程式若載入失敗，給重新整理提示，不要一直停在載入中 */
