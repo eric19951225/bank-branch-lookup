@@ -362,7 +362,7 @@ function acctInfo(code, branchCode){
     var lens = ACCT[code];
     return {lens:lens, label:lens.join(" 或 ")+" 碼", note:ACCT_NOTE[code]||""};
   }
-  if(/農會|漁會/.test(name)) return {lens:[14,13], label:"多為 14 碼（少數 13 碼）", note:"農漁會帳號多為 14 碼，少數為 13 碼"};
+  if(/農會|漁會/.test(name)) return {lens:[14,13], label:"多為 14 碼（少數 13 碼）", note:"農漁會帳號多為 14 碼，少數為 13 碼", agri:true};
   if(/信用合作社|信合社/.test(name)) return {lens:[], label:"11–14 碼", note:"依各信合社而異，以存摺為準"};
   if(code === "015") return {lens:[], label:"依帳戶而異", note:"專業銀行，帳號碼數請洽該行"};
   return {lens:[], label:"依帳戶而異", note:"未收錄常見碼數，台灣帳號常見 10–14 碼，以存摺／App 為準"};
@@ -722,6 +722,27 @@ function oldNoticeHtml(entries){
     return '<div class="old-note" role="note"><b>「'+esc(e.label)+'」</b>'+esc(e.note)+"</div>";
   }).join("");
 }
+/* 摘要用短標籤：分行卡仍用 acctInfo 的 label／note 完整說明，不受影響。
+   700 的 label 已是「存簿14／劃撥8」，其餘機構維持原標籤。 */
+function acctSummaryLabel(code, info){
+  if(info.agri) return "14／少數13";
+  if(code === "039") return "10／12／14";
+  return info.label;
+}
+/* 摘要帳號標籤維持一行：塞不下才從 17px 逐步縮小，短標籤維持原大小 */
+function fitAcctLabels(){
+  var els = resultsEl.querySelectorAll(".summary-stats .v.acct");
+  for(var i=0;i<els.length;i++){
+    var el = els[i], span = el.firstElementChild, size = 17;
+    if(!span) continue;
+    el.style.fontSize = "";
+    while(size > 10 && span.offsetWidth > el.clientWidth){
+      size -= 0.5;
+      el.style.fontSize = size + "px";
+    }
+  }
+}
+window.addEventListener("resize", fitAcctLabels);
 function summaryHtml(code){
   if(summaryCache[code]) return summaryCache[code];
   var info = acctInfo(code,"");
@@ -732,7 +753,7 @@ function summaryHtml(code){
     +"</div></div>"
     + '<div class="summary-stats">'
     +   '<div class="stat"><div class="v">'+code+'</div><div class="k">銀行代碼</div></div>'
-    +   '<div class="stat"><div class="v" style="font-size:17px;padding-top:4px">'+esc(info.label)+'</div><div class="k">帳號可能碼數</div></div>'
+    +   '<div class="stat"><div class="v acct"><span>'+esc(acctSummaryLabel(code, info))+'</span></div><div class="k">帳號可能碼數</div></div>'
     + "</div></div>";
   summaryCache[code] = html;
   return html;
@@ -951,6 +972,7 @@ function renderInner(){
 var hadResults = false, enterTimer = 0, forceEnter = false;
 function render(){
   renderInner();
+  fitAcctLabels();
   var has = !!resultsEl.firstChild; /* 不用 innerHTML 檢查，避免每次查詢序列化整個結果區 */
   var animate = has && (forceEnter || !hadResults);
   forceEnter = false;
