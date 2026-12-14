@@ -15,11 +15,9 @@ jobs:
           def read(p): return pathlib.Path(p).read_text()
           def write(p,s): pathlib.Path(p).write_text(s)
           idx=read('index.html'); app=read('assets/app.js'); data=read('assets/data.js'); sw=read('sw.js')
-          # Verify preserved files
-          for p in ['manifest.webmanifest','sw.js','.github/workflows/update-data.yml','scripts/update_data.py','assets/data.js','assets/app.js','assets/icon-192.png','assets/icon-512.png']:
+          for p in ['manifest.json','sw.js','.github/workflows/update-data.yml','scripts/update_data.py','assets/data.js','assets/app.js','icon-192.png','icon-512.png']:
               print('exists',p,pathlib.Path(p).exists())
               assert pathlib.Path(p).exists(), p
-          # Verify final-version strings before editing
           assert '資料異動：2026/12/14 ・ 資料更新：2026/12/14 ・ © 2026 庭瑋' in idx
           assert 'by ERIC' not in idx and 'by ERIC' not in app
           assert '一般帳戶常見 12 碼，虛擬帳號常為 14 碼' in app
@@ -28,53 +26,51 @@ jobs:
           print('APP SUMMARY LINES')
           for i,l in enumerate(app.splitlines(),1):
               if 700 <= i <= 760: print(i,l)
-          # Bump cache-busting version
           n=idx.count('20261214-7')
           print('version occurrences',n)
           assert n>=1
           idx=idx.replace('20261214-7','20261214-8')
-          # CSS cleanup: dedupe declarations inside each rule, keeping the last value
           removed=[0]
           def clean_rule(m):
               sel,body=m.group(1),m.group(2)
               if 'url(' in body or '/*' in body: return m.group(0)
               decls=[d.strip() for d in body.split(';') if d.strip()]
-              seen={}
-              for d in decls:
-                  if ':' in d: seen[d.split(':',1)[0].strip().lower()]=d
-                  else: seen[d]=d
-              kept=[d for d in decls if seen.get(d.split(':',1)[0].strip().lower() if ':' in d else d)==d]
-              # keep only last occurrence of each property
               last={}
               for i,d in enumerate(decls): last[d.split(':',1)[0].strip().lower() if ':' in d else d]=i
               kept=[d for i,d in enumerate(decls) if last[d.split(':',1)[0].strip().lower() if ':' in d else d]==i]
               removed[0]+=len(decls)-len(kept)
               return sel+'{'+';'.join(kept)+(';' if kept else '')+'}'
           def clean_style(m):
-              css=m.group(1)
-              css2=re.sub(r'([^{}]+)\{([^{}]+)\}', clean_rule, css)
-              return '<style>'+css2+'</style>'
+              return '<style>'+re.sub(r'([^{}]+)\{([^{}]+)\}', clean_rule, m.group(1))+'</style>'
           idx=re.sub(r'<style>(.*?)</style>', clean_style, idx, flags=re.S)
           print('duplicate CSS declarations removed',removed[0])
-          # JS/CSS whitespace cleanup: trailing spaces, excess blank lines, final newline
           def tidy(s):
               s='\n'.join(l.rstrip() for l in s.splitlines())
               s=re.sub(r'\n{3,}','\n\n',s)
               return s.rstrip()+'\n'
           idx,app,sw=tidy(idx),tidy(app),tidy(sw)
-          # No duplicate function definitions may remain
           names=re.findall(r'(?m)^\s*(?:async\s+)?function\s+([A-Za-z_$][\w$]*)', app)
           dups=[n for n,c in collections.Counter(names).items() if c>1]
           print('duplicate functions',dups)
           assert not dups
           write('index.html',idx); write('assets/app.js',app); write('sw.js',sw)
+          # Daily workflow: cron is already daily, fix stale weekly labels
+          wf=read('.github/workflows/update-data.yml')
+          print('cron lines',[l.strip() for l in wf.splitlines() if 'cron' in l])
+          assert '0 2 * * *' in wf
+          wf=wf.replace('每週更新分行資料','每日更新分行資料')
+          write('.github/workflows/update-data.yml',tidy(wf))
+          readme=read('README.md')
+          print('README weekly lines',[l for l in readme.splitlines() if '每週' in l or '週一' in l])
+          readme=readme.replace('每週一','每日').replace('每週','每日')
+          write('README.md',tidy(readme))
           print('done version 20261214-8 count',idx.count('20261214-8'))
           PY
           node --check assets/app.js
           node --check sw.js
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add index.html assets/app.js sw.js
+          git add index.html assets/app.js sw.js README.md .github/workflows/update-data.yml
           git rm -q .github/workflows/cleanup-audit.yml
           git status --short
           git diff --cached --stat
