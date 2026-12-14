@@ -356,7 +356,7 @@ function acctInfo(code, branchCode){
   if(code === "700"){
     if(branchCode === "0010") return {lens:[8], label:"8 碼", note:"郵政劃撥帳號"};
     if(branchCode === "0021") return {lens:[14], label:"14 碼", note:"局號 7 碼＋帳號 7 碼"};
-    return {lens:[14,8], label:"14 碼（存簿）／8 碼（劃撥）", note:ACCT_NOTE["700"]};
+    return {lens:[14,8], label:"存簿14／劃撥8", note:ACCT_NOTE["700"]};
   }
   if(ACCT[code]){
     var lens = ACCT[code];
@@ -678,37 +678,37 @@ function boxesHtml(lens){
   return '<div class="boxes-row">'+rows.join('<span class="or">或</span>')+"</div>";
 }
 var digitsCache = {}, cardCache = {}, summaryCache = {};
-function digitsHtml(code, branchCode){
-  var cacheKey = code + (code === "700" ? "|" + branchCode : "");
+function digitsHtml(code, branchCode, noteOnly){
+  var cacheKey = code + (code === "700" ? "|" + branchCode : "") + (noteOnly ? "|note" : "");
   if(digitsCache[cacheKey]) return digitsCache[cacheKey];
   var info = acctInfo(code, branchCode);
   var html = '<div class="digits-row"><div>'
-    + '<div class="lab">該銀行帳號可能碼數</div>'
-    + '<div class="big">'+esc(info.label)+"</div>"
-    + boxesHtml(info.lens)
+    + (noteOnly ? "" : '<div class="lab">該銀行帳號可能碼數</div>')
+    + (noteOnly ? "" : '<div class="big">'+esc(info.label)+"</div>")
+    + (noteOnly ? "" : boxesHtml(info.lens))
     + (info.note ? '<div class="note">'+esc(info.note)+"</div>" : "")
     + "</div></div>";
-  digitsCache[cacheKey] = html;
+  if(noteOnly && !info.note) html = ""; digitsCache[cacheKey] = html;
   return html;
 }
-function cardHtml(b){
+function cardHtml(b, showAcct){
   var code=b[0], bcode=b[1], bname=b[2], addr=b[3], phone=b[4]||"";
   var full = code+bcode;
-  if(cardCache[full]) return cardCache[full];
+  var cacheKey2 = full + (showAcct ? "|acct" : "|note"); if(cardCache[cacheKey2]) return cardCache[cacheKey2];
   var html = '<article class="card">'
     + '<div class="who">'+esc(BANKS[code])+' <span class="branch">'+esc(bname)+"</span></div>"
     + '<div class="code-row" aria-label="分行代碼 '+full+'">'
-    +   '<div class="code-part"><div class="digits">'+code+'</div><div class="cap">銀行代碼（3 碼）</div></div>'
-    +   '<div class="code-part branch-part"><div class="digits">'+bcode+'</div><div class="cap">分行編號（後 4 碼）</div></div>'
+    +   '<div class="code-part"><div class="digits">'+code+'</div><div class="cap">銀行代碼</div></div>'
+    +   '<div class="code-part branch-part"><div class="digits">'+bcode+'</div><div class="cap">分行代碼</div></div>'
     + "</div>"
-    + digitsHtml(code,bcode)
-    + (addr ? '<div class="addr">'+esc(addr)+"</div>" : "")
-    + '<div class="phone"><span class="lab">電話</span>'
+    + digitsHtml(code,bcode,!showAcct)
+    + (addr ? '<div class="addr"><span class="ico">⌖</span><a href="https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(BANKS[code]+" "+bname+" "+addr)+'" target="_blank" rel="noopener">'+esc(addr)+"</a></div>" : "")
+    + '<div class="phone"><span class="ico">☎︎</span>'
     + (phone ? '<a href="tel:+886'+esc(phone.split(/[\s~]/)[0].replace(/^0/,"").replace(/[^\d]/g,""))+'">'+esc(phone)+"</a>"
              : '<span class="none">未提供</span>')
     + "</div>"
     + "</article>";
-  cardCache[full] = html;
+  cardCache[cacheKey2] = html;
   return html;
 }
 function oldNoticeHtml(entries){
@@ -724,9 +724,9 @@ function summaryHtml(code){
   var html = '<div class="bank-summary"><div>'
     + '<div class="name">'+esc(BANKS[code])+"</div>"
     + '<div class="meta">'+(n ? "共 "+n+" 個分支機構" : "未列分支機構")
-    + (ACCT_NOTE[code] ? "・"+esc(ACCT_NOTE[code]) : "")+"</div></div>"
+    +"</div></div>"
     + '<div class="summary-stats">'
-    +   '<div class="stat"><div class="v">'+code+'</div><div class="k">銀行代碼（3 碼）</div></div>'
+    +   '<div class="stat"><div class="v">'+code+'</div><div class="k">銀行代碼</div></div>'
     +   '<div class="stat"><div class="v" style="font-size:17px;padding-top:4px">'+esc(info.label)+'</div><div class="k">帳號可能碼數</div></div>'
     + "</div></div>";
   summaryCache[code] = html;
@@ -737,7 +737,7 @@ function bankTileHtml(code, extra){
   var info = acctInfo(code,"");
   return '<button type="button" class="bank-tile" data-bank="'+code+'">'
     + '<div class="code">'+code+'</div><div class="nm">'+esc(BANKS[code])+"</div>"
-    + '<div class="dg">帳號 '+esc(info.label)+"・"+(branchCount[code]||0)+" 個分行"
+    + '<div class="dg">'+(branchCount[code]||0)+" 個分行"
     + (extra || "") + "</div></button>";
 }
 
@@ -908,7 +908,7 @@ function renderInner(){
       var rows = (branchesByBank[code]||[]).map(function(i){ return BRANCHES[i]; });
       return summaryHtml(code)
         + '<div class="old-note" role="note"><b>「'+esc(BANKS[code])+'」</b>在官方代碼檔未設「營業部／總行」分行代碼，以下列出該行全部 '+rows.length+' 個分行，請選開戶分行；分行欄改打分行名稱（例：市府、松江）可直接找到。</div>'
-        + '<div class="grid">' + rows.slice(0,showLimit).map(cardHtml).join("") + "</div>";
+        + '<div class="grid">' + rows.slice(0,showLimit).map(function(b){ return cardHtml(b,false); }).join("") + "</div>";
     }).join("");
   }
   var fallbackTotal = headFallback.reduce(function(n,code){
@@ -916,7 +916,7 @@ function renderInner(){
   }, 0);
 
   if(hits.length === 0 && headFallback.length){
-    statusEl.innerHTML = "銀行「<b>"+esc(bq)+"</b>」＋分行「<b>"+esc(rq)+"</b>」：";
+    statusEl.innerHTML = "找到 <b>"+fallbackTotal+"</b> 個分行：";
     resultsEl.innerHTML = fuzzyBankNote + oldNoticeHtml(oldMatches) + headFallbackHtml()
       + moreHtml(fallbackTotal);
     return;
@@ -939,11 +939,11 @@ function renderInner(){
     if(bq) desc.push("銀行「<b>"+esc(bq)+"</b>」");
     if(rq) desc.push("分行「<b>"+esc(rq)+"</b>」");
   }
-  statusEl.innerHTML = desc.join("＋")+"，找到 <b>"+hits.length+"</b> 個分行"
+  statusEl.innerHTML = "找到 <b>"+hits.length+"</b> 個分行"
     + (hits.length > showLimit ? "，先顯示前 "+showLimit+" 個，加上分行關鍵字可以縮小範圍" : "")+"：";
 
   resultsEl.innerHTML = fuzzyBankNote + branchFuzzyNote + oldNoticeHtml(oldMatches) + (singleBank ? summaryHtml(singleBank) : "")
-    + '<div class="grid">' + hits.slice(0,showLimit).map(function(h){ return cardHtml(h.b); }).join("") + "</div>"
+    + '<div class="grid">' + hits.slice(0,showLimit).map(function(h){ return cardHtml(h.b, !singleBank); }).join("") + "</div>"
     + (headFallback.length ? headFallbackHtml() : "")
     + moreHtml(Math.max(hits.length, fallbackTotal));
 }
@@ -1391,7 +1391,7 @@ function voiceResetBtn(){
   voiceBtn.classList.remove("listening");
   voiceBtn.setAttribute("aria-pressed", "false");
   voiceTitle.textContent = "語音查詢";
-  voiceSub.textContent = "說「中信敦北」，或只說銀行／分行名稱";
+  (voiceSub||{}).textContent = "說「中信敦北」，或只說銀行／分行名稱";
 }
 voiceBtn.addEventListener("click", function(){
   if(voiceListening && recog){ recog.stop(); return; }
@@ -1412,7 +1412,7 @@ voiceBtn.addEventListener("click", function(){
     voiceBtn.classList.add("listening");
     voiceBtn.setAttribute("aria-pressed", "true");
     voiceTitle.textContent = "聆聽中…再點一下停止";
-    voiceSub.textContent = "請說銀行與分行，例如「中信敦北」";
+    (voiceSub||{}).textContent = "請說銀行與分行，例如「中信敦北」";
   };
   recog.onresult = function(e){
     var alts = e.results[0], picked = null, heard = "";
