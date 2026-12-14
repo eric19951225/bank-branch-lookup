@@ -1,48 +1,82 @@
-name: Cleanup audit
+name: Cleanup apply
 on:
   workflow_dispatch:
 permissions:
-  contents: read
+  contents: write
 jobs:
-  audit:
+  cleanup:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Audit code
+      - name: Clean code and bump version
         run: |
           python3 - <<'PY'
           import re, collections, pathlib
-          idx=pathlib.Path('index.html').read_text()
-          app=pathlib.Path('assets/app.js').read_text()
-          data=pathlib.Path('assets/data.js').read_text()
-          print('FILES')
-          for p in sorted(pathlib.Path('.').rglob('*')):
-              if p.is_file() and '.git/' not in str(p): print(p, p.stat().st_size)
-          print('KEY STRINGS')
-          for s in ['0712','by ERIC','8220015','資料異動：2026/12/14 ・ 資料更新：2026/12/14 ・ © 2026 庭瑋','12 或 14 碼','一般帳戶常見 12 碼，虛擬帳號常為 14 碼','20261214-7','存簿 14 碼','劃撥 8 碼']:
-              print(s, 'index', idx.count(s), 'app', app.count(s), 'data', data.count(s))
-          print('DUP FUNCTIONS')
-          names=re.findall(r'(?m)^\s*(?:async\s+)?function\s+([A-Za-z_$][\w$]*)', app)
-          for n,c in collections.Counter(names).items():
-              if c>1: print(n,c)
-          print('ALL FUNCTIONS', len(names))
-          print(', '.join(names))
-          print('DUP CONST/LET')
-          names2=re.findall(r'(?m)^\s*(?:const|let|var)\s+([A-Za-z_$][\w$]*)', app)
-          for n,c in collections.Counter(names2).items():
-              if c>1: print(n,c)
-          style=re.search(r'<style>(.*?)</style>', idx, re.S).group(1)
-          sels=re.findall(r'(?m)^\s*([^{}]+)\{', style)
-          print('DUP CSS SELECTORS')
-          for n,c in collections.Counter([s.strip() for s in sels]).items():
-              if c>1: print(repr(n),c)
-          classes=sorted(set(re.findall(r'\.([A-Za-z][\w-]*)', style)))
-          body=idx.split('</style>',1)[1]
-          print('UNUSED CSS CLASSES')
-          for cl in classes:
-              if cl not in body and cl not in app: print(cl)
-          print('APP LINES WITH TILE/DIGITS/BOX/CODE')
+          def read(p): return pathlib.Path(p).read_text()
+          def write(p,s): pathlib.Path(p).write_text(s)
+          idx=read('index.html'); app=read('assets/app.js'); data=read('assets/data.js'); sw=read('sw.js')
+          # Verify preserved files
+          for p in ['manifest.webmanifest','sw.js','.github/workflows/update-data.yml','scripts/update_data.py','assets/data.js','assets/app.js','assets/icon-192.png','assets/icon-512.png']:
+              print('exists',p,pathlib.Path(p).exists())
+              assert pathlib.Path(p).exists(), p
+          # Verify final-version strings before editing
+          assert '資料異動：2026/12/14 ・ 資料更新：2026/12/14 ・ © 2026 庭瑋' in idx
+          assert 'by ERIC' not in idx and 'by ERIC' not in app
+          assert '一般帳戶常見 12 碼，虛擬帳號常為 14 碼' in app
+          m=re.search(r'.{0,80}敦北.{0,80}', data)
+          print('DUNBEI DATA', m.group(0) if m else 'NOT FOUND')
+          print('APP SUMMARY LINES')
           for i,l in enumerate(app.splitlines(),1):
-              if any(k in l for k in ['bank-tile','digits','boxes','code-label','code-value','branch-code','summary-stats','account-note']): print(i,l.strip()[:300])
-          print('INDEX STYLE LINES', len(style.splitlines()), 'APP LINES', len(app.splitlines()))
+              if 700 <= i <= 760: print(i,l)
+          # Bump cache-busting version
+          n=idx.count('20261214-7')
+          print('version occurrences',n)
+          assert n>=1
+          idx=idx.replace('20261214-7','20261214-8')
+          # CSS cleanup: dedupe declarations inside each rule, keeping the last value
+          removed=[0]
+          def clean_rule(m):
+              sel,body=m.group(1),m.group(2)
+              if 'url(' in body or '/*' in body: return m.group(0)
+              decls=[d.strip() for d in body.split(';') if d.strip()]
+              seen={}
+              for d in decls:
+                  if ':' in d: seen[d.split(':',1)[0].strip().lower()]=d
+                  else: seen[d]=d
+              kept=[d for d in decls if seen.get(d.split(':',1)[0].strip().lower() if ':' in d else d)==d]
+              # keep only last occurrence of each property
+              last={}
+              for i,d in enumerate(decls): last[d.split(':',1)[0].strip().lower() if ':' in d else d]=i
+              kept=[d for i,d in enumerate(decls) if last[d.split(':',1)[0].strip().lower() if ':' in d else d]==i]
+              removed[0]+=len(decls)-len(kept)
+              return sel+'{'+';'.join(kept)+(';' if kept else '')+'}'
+          def clean_style(m):
+              css=m.group(1)
+              css2=re.sub(r'([^{}]+)\{([^{}]+)\}', clean_rule, css)
+              return '<style>'+css2+'</style>'
+          idx=re.sub(r'<style>(.*?)</style>', clean_style, idx, flags=re.S)
+          print('duplicate CSS declarations removed',removed[0])
+          # JS/CSS whitespace cleanup: trailing spaces, excess blank lines, final newline
+          def tidy(s):
+              s='\n'.join(l.rstrip() for l in s.splitlines())
+              s=re.sub(r'\n{3,}','\n\n',s)
+              return s.rstrip()+'\n'
+          idx,app,sw=tidy(idx),tidy(app),tidy(sw)
+          # No duplicate function definitions may remain
+          names=re.findall(r'(?m)^\s*(?:async\s+)?function\s+([A-Za-z_$][\w$]*)', app)
+          dups=[n for n,c in collections.Counter(names).items() if c>1]
+          print('duplicate functions',dups)
+          assert not dups
+          write('index.html',idx); write('assets/app.js',app); write('sw.js',sw)
+          print('done version 20261214-8 count',idx.count('20261214-8'))
           PY
+          node --check assets/app.js
+          node --check sw.js
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add index.html assets/app.js sw.js
+          git rm -q .github/workflows/cleanup-audit.yml
+          git status --short
+          git diff --cached --stat
+          git commit -m "chore: clean duplicate CSS/JS remnants and bump version to 20261214-8"
+          git push
